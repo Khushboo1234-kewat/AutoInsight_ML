@@ -12,6 +12,7 @@ def get_all_models(db: Session) -> list:
             "id": m.id, "name": m.name, "model_type": m.model_type,
             "task_type": m.task_type, "metrics": m.metrics, "status": m.status,
             "training_duration": m.training_duration,
+            "created_at": m.created_at.isoformat() if m.created_at else None,
         }
         for m in crud.get_trained_models(db)
     ]

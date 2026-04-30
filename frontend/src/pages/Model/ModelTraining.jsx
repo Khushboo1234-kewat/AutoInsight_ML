@@ -8,7 +8,11 @@ import {
     Settings,
     Target,
     TrendingUp,
-    Zap
+    Zap,
+    History,
+    FileText as FileIcon,
+    Rocket,
+    Shield
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
@@ -42,9 +46,11 @@ const algorithms = {
     ],
 };
 
+import ModelResultsChart from '../../components/charts/ModelResultsChart';
+
 export default function ModelTraining() {
     const dispatch = useDispatch();
-    const { loading, trainingStatus } = useSelector((state) => state.model);
+    const { loading, trainingStatus, currentModel } = useSelector((state) => state.model);
     const location = useLocation();
     const navigate = useNavigate();
     
@@ -64,6 +70,10 @@ export default function ModelTraining() {
     const [trainingStarted, setTrainingStarted] = useState(false);
     const [trainingComplete, setTrainingComplete] = useState(false);
 
+    const handleAutoTrain = () => {
+        handleTrain();
+    };
+
     // Auto-populate form if coming from DataUpload
     useEffect(() => {
         if (autoTrain && datasetAnalysis) {
@@ -74,12 +84,8 @@ export default function ModelTraining() {
                 targetColumn: datasetAnalysis.targetColumn || '',
                 autoTrain: true
             }));
-            
-            // Auto-start training after a short delay
-            setTimeout(() => {
-                handleAutoTrain();
-            }, 1000);
         }
+        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [autoTrain, datasetAnalysis]);
 
     const handleTrain = () => {
@@ -90,6 +96,7 @@ export default function ModelTraining() {
         // Include dataset info in the training config
         const trainingConfig = {
             ...config,
+            filename: datasetAnalysis?.filename || localStorage.getItem('lastUploadedFile'),
             datasetInfo: datasetAnalysis
         };
         
@@ -123,9 +130,7 @@ export default function ModelTraining() {
         });
     };
 
-    const handleAutoTrain = () => {
-        handleTrain();
-    };
+    // handleAutoTrain is defined above (before useEffect)
 
     const getAlgorithmInfo = () => {
         const taskAlgorithms = algorithms[config.taskType] || [];
@@ -399,6 +404,44 @@ export default function ModelTraining() {
                     </div>
                 </div>
             </div>
+
+            {/* MLOps Actions — shown after training completes */}
+            {trainingComplete && currentModel && (
+                <div className="px-6 pb-6 flex flex-wrap gap-4">
+                    <Button 
+                        onClick={() => navigate('/model/versions', { state: { registerAuto: true, model: currentModel } })}
+                        icon={History}
+                        className="bg-indigo-600 hover:bg-indigo-700"
+                    >
+                        Register as Version
+                    </Button>
+                    <Button 
+                        variant="outline"
+                        onClick={() => navigate('/model/deploy', { state: { model: currentModel } })}
+                        icon={Rocket}
+                    >
+                        One-Click Deploy
+                    </Button>
+                    <Button 
+                        variant="outline"
+                        onClick={() => navigate('/data/quality', { state: { filename: currentModel.filename } })}
+                        icon={Shield}
+                    >
+                        Dataset Quality
+                    </Button>
+                </div>
+            )}
+
+            {/* Results Charts — shown after training completes */}
+            {trainingComplete && currentModel && (
+                <div className="px-6 pb-8">
+                    <ModelResultsChart
+                        results={currentModel}
+                        modelType={currentModel.model_type || config.algorithm}
+                        taskType={currentModel.task_type || config.taskType}
+                    />
+                </div>
+            )}
         </div>
     );
 }

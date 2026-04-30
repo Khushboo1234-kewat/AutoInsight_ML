@@ -1,0 +1,50 @@
+[
+  {
+    "id": 1,
+    "timestamp": "2026-04-29T02:01:28.406689",
+    "filename": "Housing.csv",
+    "model_type": "linear_regression",
+    "model_category": "regression",
+    "target_column": "price",
+    "accuracy": null,
+    "mse": 1754318687330.6643,
+    "r2": null,
+    "silhouette": null
+  },
+  {
+    "id": 2,
+    "timestamp": "2026-04-29T02:03:55.042491",
+    "filename": "Housing.csv",
+    "model_type": "kmeans",
+    "model_category": "clustering",
+    "target_column": "",
+    "accuracy": null,
+    "mse": null,
+    "r2": null,
+    "silhouette": null
+  },
+  {
+    "id": 3,
+    "timestamp": "2026-04-29T02:07:09.195010",
+    "filename": "Housing.csv",
+    "model_type": "kmeans",
+    "model_category": "clustering",
+    "target_column": "",
+    "accuracy": null,
+    "mse": null,
+    "r2": null,
+    "silhouette": null
+  },
+  {
+    "id": 4,
+    "timestamp": "2026-04-29T02:09:43.371409",
+    "filename": "Housing.csv",
+    "model_type": "kmeans",
+    "model_category": "clustering",
+    "target_column": "",
+    "accuracy": null,
+    "mse": null,
+    "r2": null,
+    "silhouette": null
+  }
+]

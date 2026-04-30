@@ -18,23 +18,7 @@ export default function Home() {
             {/* Background Pattern */}
             <div className="absolute inset-0 bg-gradient-to-br from-blue-100/20 via-transparent to-pink-100/20" />
             
-            {/* Navbar */}
-            <nav className="fixed top-0 w-full z-50 bg-white/80 backdrop-blur-xl border-b border-blue-200">
-                <div className="max-w-7xl mx-auto px-6 h-16 flex items-center justify-between">
-                    <div className="flex items-center gap-2">
-                        <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-blue-400 to-pink-400 flex items-center justify-center shadow-lg shadow-blue-400/25">
-                            <span className="text-white font-bold text-sm">AI</span>
-                        </div>
-                        <span className="text-lg font-semibold text-slate-800">AutoInsight</span>
-                    </div>
-                    <div className="flex items-center gap-4">
-                        <Link to="/login" className="text-sm text-slate-600 hover:text-blue-600 transition-colors">Login</Link>
-                        <Link to="/register">
-                            <Button size="sm" variant="primary">Get Started</Button>
-                        </Link>
-                    </div>
-                </div>
-            </nav>
+            {/* Navbar is provided by LayoutWithNavbar wrapper in AppRoutes */}
 
             {/* Hero */}
             <section className="pt-32 pb-20 px-6 relative">

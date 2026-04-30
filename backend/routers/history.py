@@ -22,6 +22,8 @@ class HistoryEntry(BaseModel):
     r2: Optional[float] = None
     silhouette: Optional[float] = None
 
+    model_config = {"protected_namespaces": ()}
+
 def load_history():
     if os.path.exists(HISTORY_FILE):
         with open(HISTORY_FILE, "r") as f:

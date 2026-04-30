@@ -1,0 +1,98 @@
+[
+  {
+    "id": 1,
+    "timestamp": "2026-04-21T16:30:12.299185",
+    "filename": "Coffe_sales.csv",
+    "model_type": "random_forest",
+    "model_category": "classification",
+    "target_column": "Time_of_Day",
+    "accuracy": 1.0,
+    "mse": null,
+    "r2": null,
+    "silhouette": null
+  },
+  {
+    "id": 2,
+    "timestamp": "2026-04-21T16:30:12.397360",
+    "filename": "Coffe_sales.csv",
+    "model_type": "random_forest",
+    "model_category": "classification",
+    "target_column": "Time_of_Day",
+    "accuracy": 1.0,
+    "mse": null,
+    "r2": null,
+    "silhouette": null
+  },
+  {
+    "id": 3,
+    "timestamp": "2026-04-21T16:50:23.860838",
+    "filename": "Coffe_sales.csv",
+    "model_type": "random_forest",
+    "model_category": "classification",
+    "target_column": "cash_type",
+    "accuracy": 1.0,
+    "mse": null,
+    "r2": null,
+    "silhouette": null
+  },
+  {
+    "id": 4,
+    "timestamp": "2026-04-21T16:50:46.803814",
+    "filename": "Coffe_sales.csv",
+    "model_type": "random_forest",
+    "model_category": "classification",
+    "target_column": "cash_type",
+    "accuracy": 1.0,
+    "mse": null,
+    "r2": null,
+    "silhouette": null
+  },
+  {
+    "id": 5,
+    "timestamp": "2026-04-21T17:22:33.012030",
+    "filename": "Coffe_sales.csv",
+    "model_type": "random_forest",
+    "model_category": "classification",
+    "target_column": "Time_of_Day",
+    "accuracy": 1.0,
+    "mse": null,
+    "r2": null,
+    "silhouette": null
+  },
+  {
+    "id": 6,
+    "timestamp": "2026-04-21T17:22:33.088729",
+    "filename": "Coffe_sales.csv",
+    "model_type": "random_forest",
+    "model_category": "classification",
+    "target_column": "Time_of_Day",
+    "accuracy": 1.0,
+    "mse": null,
+    "r2": null,
+    "silhouette": null
+  },
+  {
+    "id": 7,
+    "timestamp": "2026-04-21T17:53:57.352048",
+    "filename": "Housing.csv",
+    "model_type": "logistic_regression",
+    "model_category": "classification",
+    "target_column": "mainroad",
+    "accuracy": 0.8348623853211009,
+    "mse": null,
+    "r2": null,
+    "silhouette": null
+  },
+  {
+    "id": 8,
+    "timestamp": "2026-04-21T17:53:57.486504",
+    "filename": "Housing.csv",
+    "model_type": "logistic_regression",
+    "model_category": "classification",
+    "target_column": "mainroad",
+    "accuracy": 0.8348623853211009,
+    "mse": null,
+    "r2": null,
+    "silhouette": null
+  }
+]

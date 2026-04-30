@@ -3,20 +3,13 @@ from pydantic import BaseModel
 import pandas as pd
 import os
 import joblib
-from preprocessing.cleaning import clean_data
-from preprocessing.encoding import encode_features
-from models.classification.logistic_regression import LogisticRegressionModel
-from models.classification.svm import SVMClassifier
-from models.classification.random_forest import RandomForestClassifierModel
-from models.classification.xgboost_classifier import XGBoostClassifierModel
-from models.classification.naive_bayes import NaiveBayesClassifierModel
-from models.regression.linear_regression import LinearRegressionModel
-from models.regression.ridge_regression import RidgeRegressionModel
-from models.regression.lasso_regression import LassoRegressionModel
-from models.regression.xgboost_regression import XGBoostRegressionModel
-from models.clustering.kmeans import KMeansClusteringModel
-from models.clustering.dbscan import DBSCANClusteringModel
-from models.clustering.hierarchical import HierarchicalClusteringModel
+import json
+from datetime import datetime
+
+from app.ml_pipeline.preprocessing.clean_data import clean_data
+from app.ml_pipeline.preprocessing.encoding import encode_features
+from app.ml_pipeline.training.train_model import get_model_instance
+from app.core.constants import CLASSIFICATION_MODELS, REGRESSION_MODELS, CLUSTERING_MODELS
 
 router = APIRouter(
     prefix="/train",
@@ -27,32 +20,14 @@ class TrainRequest(BaseModel):
     filename: str
     target_column: str = ""
     model_type: str
+    task_type: str = "classification"
+    test_size: float = 0.2
     n_clusters: int = 3
+    hyperparameters: dict = None
+
+    model_config = {"protected_namespaces": ()}
 
 UPLOAD_DIR = "uploads"
-
-MODEL_MAP = {
-    # Classification
-    'logistic_regression': lambda: LogisticRegressionModel(),
-    'svm': lambda: SVMClassifier(),
-    'random_forest': lambda: RandomForestClassifierModel(),
-    'xgboost': lambda: XGBoostClassifierModel(),
-    'naive_bayes': lambda: NaiveBayesClassifierModel(),
-    # Regression
-    'linear_regression': lambda: LinearRegressionModel(),
-    'ridge_regression': lambda: RidgeRegressionModel(),
-    'lasso_regression': lambda: LassoRegressionModel(),
-    'xgboost_regression': lambda: XGBoostRegressionModel(),
-}
-
-CLUSTERING_MAP = {
-    'kmeans': lambda n: KMeansClusteringModel(n_clusters=n),
-    'dbscan': lambda n: DBSCANClusteringModel(),
-    'hierarchical': lambda n: HierarchicalClusteringModel(n_clusters=n),
-}
-
-CLASSIFICATION_MODELS = ['logistic_regression', 'svm', 'random_forest', 'xgboost', 'naive_bayes']
-REGRESSION_MODELS = ['linear_regression', 'ridge_regression', 'lasso_regression', 'xgboost_regression']
 
 @router.post("/")
 def train_model(request: TrainRequest):
@@ -70,7 +45,13 @@ def train_model(request: TrainRequest):
         df = clean_data(df)
         df = encode_features(df)
 
-        is_clustering = request.model_type in CLUSTERING_MAP
+        is_clustering = request.model_type in CLUSTERING_MODELS
+
+        model_wrapper = get_model_instance(
+            model_type=request.model_type,
+            n_clusters=request.n_clusters,
+            params=request.hyperparameters
+        )
 
         if is_clustering:
             if request.target_column:
@@ -78,15 +59,7 @@ def train_model(request: TrainRequest):
             else:
                 X = df.select_dtypes(include=['number'])
 
-            model_wrapper = CLUSTERING_MAP[request.model_type](request.n_clusters)
-            results = model_wrapper.train(X)
-            model = model_wrapper.model
-
-            models_dir = "saved_models"
-            os.makedirs(models_dir, exist_ok=True)
-            model_filename = f"{request.filename}_{request.model_type}.joblib"
-            joblib.dump(model, os.path.join(models_dir, model_filename))
-
+            results = model_wrapper.train(X=X)
             model_category = "clustering"
         else:
             if not request.target_column:
@@ -95,29 +68,69 @@ def train_model(request: TrainRequest):
             if request.target_column not in df.columns:
                 raise HTTPException(status_code=400, detail=f"Target column '{request.target_column}' not found")
 
-            if request.model_type not in MODEL_MAP:
-                raise HTTPException(status_code=400, detail=f"Unsupported model type: {request.model_type}")
-
-            model_wrapper = MODEL_MAP[request.model_type]()
-            results = model_wrapper.train(df, request.target_column)
-            model = model_wrapper.model
-
-            models_dir = "saved_models"
-            os.makedirs(models_dir, exist_ok=True)
-            model_filename = f"{request.filename}_{request.model_type}.joblib"
-            joblib.dump(model, os.path.join(models_dir, model_filename))
+            results = model_wrapper.train(df=df, target_column=request.target_column, test_size=request.test_size)
 
             if request.model_type in CLASSIFICATION_MODELS:
                 model_category = "classification"
             else:
                 model_category = "regression"
 
-        return {
-            "status": "success",
+        model = model_wrapper.model
+        models_dir = "saved_models"
+        os.makedirs(models_dir, exist_ok=True)
+        model_filename = f"{request.filename}_{request.model_type}.joblib"
+        joblib.dump(model, os.path.join(models_dir, model_filename))
+
+        # Save to history for dashboard updates
+        history_file = "analysis_history.json"
+        history = []
+        if os.path.exists(history_file):
+            try:
+                with open(history_file, "r") as f:
+                    history = json.load(f)
+            except:
+                history = []
+        
+        history_entry = {
+            "id": len(history) + 1,
+            "timestamp": datetime.now().isoformat(),
+            "filename": request.filename,
             "model_type": request.model_type,
             "model_category": model_category,
+            "target_column": request.target_column,
+            "accuracy": results.get("accuracy"),
+            "mse": results.get("mse"),
+            "r2": results.get("r2"),
+            "silhouette": results.get("silhouette_score")
+        }
+        history.append(history_entry)
+        with open(history_file, "w") as f:
+            json.dump(history, f, indent=2)
+
+        return {
+            "status": "success",
+            "id": history_entry["id"],
+            "model_type": request.model_type,
+            "task_type": model_category,
+            "model_category": model_category,
             "results": results,
-            "model_path": model_filename
+            "model_path": model_filename,
+            "filename": request.filename,
+            "target_column": request.target_column,
+            "timestamp": history_entry["timestamp"],
+            "metrics": {
+                "accuracy": results.get("accuracy"),
+                "precision": results.get("precision"),
+                "recall": results.get("recall"),
+                "f1": results.get("f1"),
+                "mse": results.get("mse"),
+                "r2": results.get("r2"),
+                "silhouette_score": results.get("silhouette_score"),
+            },
+            "hyperparameters": {
+                "test_size": request.test_size,
+            },
+            "algorithm": request.model_type,
         }
 
     except HTTPException:

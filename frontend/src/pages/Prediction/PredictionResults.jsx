@@ -6,13 +6,16 @@ import {
     Info,
     Play,
     Target,
-    TrendingUp
+    TrendingUp,
+    FileText,
+    Rocket
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import Badge from '../../components/common/Badge';
 import Button from '../../components/common/Button';
 import Card, { CardHeader, CardTitle } from '../../components/common/Card';
+import reportService from '../../services/reportService';
 
 // Mock model performance data based on real dataset
 const generateMockResults = (algorithm, taskType, datasetInfo) => {
@@ -102,6 +105,15 @@ export default function PredictionResults() {
     const algorithm = location.state?.algorithm;
     const taskType = location.state?.taskType;
     const datasetInfo = location.state?.datasetInfo;
+
+    const handleDownloadReport = async () => {
+        if (!datasetInfo?.filename) return;
+        try {
+            await reportService.downloadReport(datasetInfo.filename);
+        } catch (e) {
+            console.error('Report download failed', e);
+        }
+    };
 
     useEffect(() => {
         if (modelTrained && algorithm && taskType) {
@@ -380,6 +392,22 @@ export default function PredictionResults() {
                                 className="w-full"
                             >
                                 View Analytics
+                            </Button>
+                            <Button 
+                                variant="outline"
+                                onClick={handleDownloadReport}
+                                icon={FileText}
+                                className="w-full"
+                            >
+                                Download PDF Report
+                            </Button>
+                            <Button 
+                                variant="outline"
+                                onClick={() => navigate('/model/deploy')}
+                                icon={Rocket}
+                                className="w-full"
+                            >
+                                One-Click Deploy
                             </Button>
                             <Button 
                                 variant="outline"

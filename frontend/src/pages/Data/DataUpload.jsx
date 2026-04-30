@@ -22,14 +22,16 @@ import Badge from '../../components/common/Badge';
 import Button from '../../components/common/Button';
 import Card, { CardHeader, CardTitle } from '../../components/common/Card';
 import FileUpload from '../../components/forms/FileUpload';
+import { setDatasetAnalysis } from '../../store/dataSlice';
+import dataService from '../../services/dataService';
 
 export default function DataUpload() {
     const dispatch = useDispatch();
     const navigate = useNavigate();
-    const { loading, datasets } = useSelector((state) => state.data);
+    const { loading, datasets, datasetAnalysis } = useSelector((state) => state.data);
+    const analysis = datasetAnalysis; // Alias for cleaner JSX
     const [selectedFile, setSelectedFile] = useState(null);
     const [uploadSuccess, setUploadSuccess] = useState(false);
-    const [analysis, setAnalysis] = useState(null);
     const [analyzing, setAnalyzing] = useState(false);
 
     // Real CSV parsing function
@@ -71,16 +73,17 @@ export default function DataUpload() {
     };
 
     // Real data analysis function with EDA
-    const analyzeRealDataset = (headers, data) => {
+    const analyzeRealDataset = (headers, data, filename) => {
         const analysis = {
-            headers: headers,
+            filename: filename,
             rows: data.length,
             columns: headers.length,
+            headers: headers,
             dataTypes: { numeric: 0, categorical: 0, text: 0 },
             missingValues: 0,
             columnInfo: {},
-            targetColumn: null,
             hasTargetColumn: false,
+            targetColumn: null,
             recommendedApproach: 'supervised',
             recommendedAlgorithm: 'random_forest',
             confidence: 0.85,
@@ -401,14 +404,20 @@ export default function DataUpload() {
         try {
             setAnalyzing(true);
             
-            // Parse the actual CSV file
+            // 1. Upload to backend (saves to DB + disk)
+            const formData = new FormData();
+            formData.append('file', selectedFile);
+            try {
+                await dataService.uploadDataset(formData);
+            } catch (uploadErr) {
+                console.warn('Backend upload failed (continuing with local analysis):', uploadErr.message);
+            }
+
+            // 2. Parse locally for analysis UI
             const { headers, data, rows, columns } = await parseCSV(selectedFile);
+            const analysisResult = analyzeRealDataset(headers, data, selectedFile.name);
+            dispatch(setDatasetAnalysis(analysisResult));
             
-            // Analyze the real data
-            const analysisResult = analyzeRealDataset(headers, data);
-            setAnalysis(analysisResult);
-            
-            // Show success message
             setUploadSuccess(true);
             setTimeout(() => setUploadSuccess(false), 3000);
             
@@ -421,31 +430,31 @@ export default function DataUpload() {
     };
 
     const handleTrainModel = () => {
-        if (!analysis) return;
+        if (!datasetAnalysis) return;
         
         // Navigate to model training with real analysis data
         navigate('/model/training', { 
             state: { 
-                datasetAnalysis: analysis,
+                datasetAnalysis: datasetAnalysis,
                 autoTrain: true 
             } 
         });
     };
 
     const handleViewDataset = () => {
-        if (!analysis) return;
+        if (!datasetAnalysis) return;
         navigate('/data/detailed-eda', { 
             state: { 
-                datasetAnalysis: analysis 
+                datasetAnalysis: datasetAnalysis 
             } 
         });
     };
 
     const handleQuickPreview = () => {
-        if (!analysis) return;
+        if (!datasetAnalysis) return;
         navigate('/data/preview', { 
             state: { 
-                datasetAnalysis: analysis 
+                datasetAnalysis: datasetAnalysis 
             } 
         });
     };
@@ -517,7 +526,7 @@ export default function DataUpload() {
                                         variant="outline"
                                         onClick={() => {
                                             setSelectedFile(null);
-                                            setAnalysis(null);
+                                            dispatch(setDatasetAnalysis(null));
                                         }}
                                     >
                                         Clear
@@ -527,7 +536,7 @@ export default function DataUpload() {
                         </Card>
 
                         {/* Dataset Analysis Results */}
-                        {analysis && (
+                        {datasetAnalysis && (
                             <Card className="mt-6">
                                 <CardHeader>
                                     <CardTitle className="flex items-center gap-2">
@@ -539,19 +548,19 @@ export default function DataUpload() {
                                     {/* Dataset Overview */}
                                     <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
                                         <div className="text-center p-3 bg-blue-50 rounded-lg">
-                                            <div className="text-2xl font-bold text-blue-600">{analysis.rows}</div>
+                                            <div className="text-2xl font-bold text-blue-600">{datasetAnalysis.rows}</div>
                                             <div className="text-xs text-slate-600">Rows</div>
                                         </div>
                                         <div className="text-center p-3 bg-green-50 rounded-lg">
-                                            <div className="text-2xl font-bold text-green-600">{analysis.columns}</div>
+                                            <div className="text-2xl font-bold text-green-600">{datasetAnalysis.columns}</div>
                                             <div className="text-xs text-slate-600">Columns</div>
                                         </div>
                                         <div className="text-center p-3 bg-purple-50 rounded-lg">
-                                            <div className="text-2xl font-bold text-purple-600">{analysis.dataTypes.numeric}</div>
+                                            <div className="text-2xl font-bold text-purple-600">{datasetAnalysis.dataTypes.numeric}</div>
                                             <div className="text-xs text-slate-600">Numeric</div>
                                         </div>
                                         <div className="text-center p-3 bg-orange-50 rounded-lg">
-                                            <div className="text-2xl font-bold text-orange-600">{analysis.dataTypes.categorical}</div>
+                                            <div className="text-2xl font-bold text-orange-600">{datasetAnalysis.dataTypes.categorical}</div>
                                             <div className="text-xs text-slate-600">Categorical</div>
                                         </div>
                                     </div>
@@ -571,13 +580,13 @@ export default function DataUpload() {
                                                     </tr>
                                                 </thead>
                                                 <tbody>
-                                                    {analysis.headers.map(header => {
-                                                        const info = analysis.columnInfo[header];
+                                                    {datasetAnalysis.headers.map(header => {
+                                                        const info = datasetAnalysis.columnInfo[header];
                                                         return (
                                                             <tr key={header} className="border-b border-blue-100">
                                                                 <td className="py-2 px-3 font-medium text-slate-800">
                                                                     {header}
-                                                                    {header === analysis.targetColumn && (
+                                                                    {header === datasetAnalysis.targetColumn && (
                                                                         <Badge variant="primary" className="ml-2 text-xs">Target</Badge>
                                                                     )}
                                                                 </td>
@@ -604,14 +613,14 @@ export default function DataUpload() {
                                     </div>
 
                                     {/* EDA Insights */}
-                                    {analysis.eda.insights && analysis.eda.insights.length > 0 && (
+                                    {datasetAnalysis.eda.insights && datasetAnalysis.eda.insights.length > 0 && (
                                         <div className="mb-6">
                                             <div className="flex items-center gap-2 mb-3">
                                                 <Lightbulb className="w-5 h-5 text-yellow-500" />
                                                 <h3 className="text-lg font-semibold text-slate-800">EDA Insights</h3>
                                             </div>
                                             <div className="space-y-2">
-                                                {analysis.eda.insights.map((insight, index) => (
+                                                {datasetAnalysis.eda.insights.map((insight, index) => (
                                                     <div key={index} className={`p-3 border rounded-lg ${
                                                         insight.type === 'warning' ? 'bg-yellow-50 border-yellow-200' :
                                                         insight.type === 'success' ? 'bg-green-50 border-green-200' :
@@ -634,7 +643,7 @@ export default function DataUpload() {
                                     )}
 
                                     {/* Statistical Summary */}
-                                    {Object.keys(analysis.eda.summary).length > 0 && (
+                                    {Object.keys(datasetAnalysis.eda.summary).length > 0 && (
                                         <div className="mb-6">
                                             <div className="flex items-center gap-2 mb-3">
                                                 <BarChart3 className="w-5 h-5 text-blue-500" />
@@ -647,25 +656,25 @@ export default function DataUpload() {
                                                             <th className="text-left py-2 px-3 text-slate-700">Column</th>
                                                             <th className="text-left py-2 px-3 text-slate-700">Type</th>
                                                             <th className="text-left py-2 px-3 text-slate-700">Count</th>
-                                                            {analysis.dataTypes.numeric > 0 && <th className="text-left py-2 px-3 text-slate-700">Mean</th>}
-                                                            {analysis.dataTypes.numeric > 0 && <th className="text-left py-2 px-3 text-slate-700">Std Dev</th>}
-                                                            {analysis.dataTypes.numeric > 0 && <th className="text-left py-2 px-3 text-slate-700">Min</th>}
-                                                            {analysis.dataTypes.numeric > 0 && <th className="text-left py-2 px-3 text-slate-700">Max</th>}
-                                                            {analysis.dataTypes.categorical > 0 && <th className="text-left py-2 px-3 text-slate-700">Unique</th>}
-                                                            {analysis.dataTypes.categorical > 0 && <th className="text-left py-2 px-3 text-slate-700">Most Frequent</th>}
+                                                            {datasetAnalysis.dataTypes.numeric > 0 && <th className="text-left py-2 px-3 text-slate-700">Mean</th>}
+                                                            {datasetAnalysis.dataTypes.numeric > 0 && <th className="text-left py-2 px-3 text-slate-700">Std Dev</th>}
+                                                            {datasetAnalysis.dataTypes.numeric > 0 && <th className="text-left py-2 px-3 text-slate-700">Min</th>}
+                                                            {datasetAnalysis.dataTypes.numeric > 0 && <th className="text-left py-2 px-3 text-slate-700">Max</th>}
+                                                            {datasetAnalysis.dataTypes.categorical > 0 && <th className="text-left py-2 px-3 text-slate-700">Unique</th>}
+                                                            {datasetAnalysis.dataTypes.categorical > 0 && <th className="text-left py-2 px-3 text-slate-700">Most Frequent</th>}
                                                         </tr>
                                                     </thead>
                                                     <tbody>
-                                                        {Object.entries(analysis.eda.summary).map(([column, stats]) => (
+                                                        {Object.entries(datasetAnalysis.eda.summary).map(([column, stats]) => (
                                                             <tr key={column} className="border-b border-blue-100">
                                                                 <td className="py-2 px-3 font-medium text-slate-800">{column}</td>
                                                                 <td className="py-2 px-3">
                                                                     <span className={`px-2 py-1 rounded text-xs ${
-                                                                        analysis.columnInfo[column].dataType === 'numeric' ? 'bg-blue-100 text-blue-700' :
-                                                                        analysis.columnInfo[column].dataType === 'categorical' ? 'bg-green-100 text-green-700' :
+                                                                        datasetAnalysis.columnInfo[column].dataType === 'numeric' ? 'bg-blue-100 text-blue-700' :
+                                                                        datasetAnalysis.columnInfo[column].dataType === 'categorical' ? 'bg-green-100 text-green-700' :
                                                                         'bg-gray-100 text-gray-700'
                                                                     }`}>
-                                                                        {analysis.columnInfo[column].dataType}
+                                                                        {datasetAnalysis.columnInfo[column].dataType}
                                                                     </span>
                                                                 </td>
                                                                 <td className="py-2 px-3 text-slate-600">{stats.count}</td>
@@ -684,7 +693,7 @@ export default function DataUpload() {
                                     )}
 
                                     {/* Correlation Matrix */}
-                                    {Object.keys(analysis.eda.correlations).length > 0 && (
+                                    {Object.keys(datasetAnalysis.eda.correlations).length > 0 && (
                                         <div className="mb-6">
                                             <div className="flex items-center gap-2 mb-3">
                                                 <TrendingUp className="w-5 h-5 text-purple-500" />
@@ -695,27 +704,27 @@ export default function DataUpload() {
                                                     <thead>
                                                         <tr className="border-b border-blue-200">
                                                             <th className="text-left py-2 px-3 text-slate-700"></th>
-                                                            {Object.keys(analysis.eda.correlations).map(col => (
+                                                            {Object.keys(datasetAnalysis.eda.correlations).map(col => (
                                                                 <th key={col} className="text-left py-2 px-3 text-slate-700">{col}</th>
                                                             ))}
                                                         </tr>
                                                     </thead>
                                                     <tbody>
-                                                        {Object.keys(analysis.eda.correlations).map(col1 => (
+                                                        {Object.keys(datasetAnalysis.eda.correlations).map(col1 => (
                                                             <tr key={col1} className="border-b border-blue-100">
                                                                 <td className="py-2 px-3 font-medium text-slate-800">{col1}</td>
-                                                                {Object.keys(analysis.eda.correlations).map(col2 => (
+                                                                {Object.keys(datasetAnalysis.eda.correlations).map(col2 => (
                                                                     <td key={col2} className="py-2 px-3">
                                                                         {col1 === col2 ? (
                                                                             <span className="text-slate-400">-</span>
                                                                         ) : (
                                                                             <span className={`font-medium ${
-                                                                                Math.abs(analysis.eda.correlations[col1][col2]) > 0.8 ? 'text-red-600' :
-                                                                                Math.abs(analysis.eda.correlations[col1][col2]) > 0.6 ? 'text-orange-600' :
-                                                                                Math.abs(analysis.eda.correlations[col1][col2]) > 0.4 ? 'text-yellow-600' :
+                                                                                Math.abs(datasetAnalysis.eda.correlations[col1][col2]) > 0.8 ? 'text-red-600' :
+                                                                                Math.abs(datasetAnalysis.eda.correlations[col1][col2]) > 0.6 ? 'text-orange-600' :
+                                                                                Math.abs(datasetAnalysis.eda.correlations[col1][col2]) > 0.4 ? 'text-yellow-600' :
                                                                                 'text-green-600'
                                                                             }`}>
-                                                                                {analysis.eda.correlations[col1][col2]?.toFixed(3) || 'N/A'}
+                                                                                {datasetAnalysis.eda.correlations[col1][col2]?.toFixed(3) || 'N/A'}
                                                                             </span>
                                                                         )}
                                                                     </td>
@@ -739,14 +748,14 @@ export default function DataUpload() {
                                     )}
 
                                     {/* Outlier Analysis */}
-                                    {Object.keys(analysis.eda.outliers).length > 0 && (
+                                    {Object.keys(datasetAnalysis.eda.outliers).length > 0 && (
                                         <div className="mb-6">
                                             <div className="flex items-center gap-2 mb-3">
                                                 <AlertCircle className="w-5 h-5 text-orange-500" />
                                                 <h3 className="text-lg font-semibold text-slate-800">Outlier Analysis</h3>
                                             </div>
                                             <div className="space-y-3">
-                                                {Object.entries(analysis.eda.outliers).map(([column, outliers]) => (
+                                                {Object.entries(datasetAnalysis.eda.outliers).map(([column, outliers]) => (
                                                     <div key={column} className="p-3 bg-orange-50 border border-orange-200 rounded-lg">
                                                         <div className="flex justify-between items-center mb-2">
                                                             <span className="font-medium text-slate-800">{column}</span>
@@ -780,15 +789,15 @@ export default function DataUpload() {
                                             <div className="flex items-center justify-between">
                                                 <div>
                                                     <span className="text-lg font-semibold text-slate-800 capitalize">
-                                                        {analysis.recommendedApproach} Learning
+                                                        {datasetAnalysis.recommendedApproach} Learning
                                                     </span>
                                                     <Badge variant="primary" className="ml-2">
-                                                        {Math.round(analysis.confidence * 100)}% Confidence
+                                                        {Math.round(datasetAnalysis.confidence * 100)}% Confidence
                                                     </Badge>
                                                 </div>
                                                 <Target className="w-6 h-6 text-blue-600" />
                                             </div>
-                                            <p className="text-sm text-slate-600 mb-3">{analysis.explanation}</p>
+                                            <p className="text-sm text-slate-600 mb-3">{datasetAnalysis.explanation}</p>
                                             
                                             {analysis.hasTargetColumn && (
                                                 <div className="p-2 bg-white/50 rounded border border-blue-200">
@@ -824,28 +833,35 @@ export default function DataUpload() {
                                         </div>
                                     </div>
 
-                                    {/* Action Buttons */}
-                                    <div className="flex gap-4">
+                                    <div className="flex flex-wrap gap-4">
                                         <Button 
                                             onClick={handleTrainModel}
                                             icon={Play}
                                             className="bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700"
                                         >
-                                            Train Model on Your Data
+                                            Train Model
+                                        </Button>
+                                        <Button 
+                                            variant="outline"
+                                            onClick={() => navigate('/live-dashboard', { state: { filename: selectedFile?.name } })}
+                                            icon={Zap}
+                                            className="border-yellow-400 text-yellow-700 hover:bg-yellow-50"
+                                        >
+                                            Find Perfect Fit (Live)
                                         </Button>
                                         <Button 
                                             onClick={handleViewDataset}
                                             icon={Activity}
                                             variant="outline"
                                         >
-                                            Detailed EDA Analysis
+                                            Detailed EDA
                                         </Button>
                                         <Button 
                                             onClick={handleQuickPreview}
                                             icon={Eye}
                                             variant="outline"
                                         >
-                                            Quick Preview
+                                            Preview
                                         </Button>
                                     </div>
 

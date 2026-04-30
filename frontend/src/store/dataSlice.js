@@ -34,6 +34,7 @@ const dataSlice = createSlice({
         datasets: [],
         currentDataset: null,
         preview: null,
+        datasetAnalysis: null,
         loading: false,
         uploadProgress: 0,
         error: null,
@@ -44,6 +45,9 @@ const dataSlice = createSlice({
         },
         setUploadProgress: (state, action) => {
             state.uploadProgress = action.payload;
+        },
+        setDatasetAnalysis: (state, action) => {
+            state.datasetAnalysis = action.payload;
         },
         clearDataError: (state) => {
             state.error = null;
@@ -73,5 +77,5 @@ const dataSlice = createSlice({
     },
 });
 
-export const { setCurrentDataset, setUploadProgress, clearDataError } = dataSlice.actions;
+export const { setCurrentDataset, setUploadProgress, clearDataError, setDatasetAnalysis } = dataSlice.actions;
 export default dataSlice.reducer;

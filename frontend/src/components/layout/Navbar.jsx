@@ -17,7 +17,8 @@ import {
     Target,
     Upload,
     User,
-    X
+    X,
+    Zap
 } from 'lucide-react';
 import React from 'react';
 import { useDispatch, useSelector } from 'react-redux';
@@ -31,6 +32,14 @@ export default function Navbar() {
     const { user, isAuthenticated } = useSelector((state) => state.auth);
     const [showProfile, setShowProfile] = React.useState(false);
     const [showMobileMenu, setShowMobileMenu] = React.useState(false);
+    const [openCategory, setOpenCategory] = React.useState(null);
+
+    // Close dropdowns when clicking outside
+    React.useEffect(() => {
+        const handleClickOutside = () => setOpenCategory(null);
+        window.addEventListener('click', handleClickOutside);
+        return () => window.removeEventListener('click', handleClickOutside);
+    }, []);
 
     const handleLogout = () => {
         dispatch(logout());
@@ -57,7 +66,10 @@ export default function Navbar() {
             category: 'Data Management',
             items: [
                 { name: 'Upload Data', path: '/data/upload', icon: Upload, description: 'Upload datasets' },
-                { name: 'Data Processing', path: '/data/processing', icon: Database, description: 'Process data' },
+                { name: 'Quality Checker', path: '/data/quality', icon: Shield, description: 'Dataset health check', isNew: true },
+                { name: 'Auto Features', path: '/data/features', icon: Database, description: 'Auto feature engineering', isNew: true },
+                { name: 'NLP Analysis', path: '/data/nlp', icon: FileText, description: 'Sentiment & keywords', isNew: true },
+                { name: 'Data Processing', path: '/data/processing', icon: Database, description: 'Manual processing' },
                 { name: 'Dataset Preview', path: '/data/preview', icon: FileText, description: 'Preview datasets' },
             ]
         },
@@ -65,8 +77,10 @@ export default function Navbar() {
             category: 'ML Models',
             items: [
                 { name: 'Model Training', path: '/model/training', icon: Brain, description: 'Train models' },
+                { name: 'Auto Optimize', path: '/model/optimize', icon: Zap, description: 'Optuna HPO', isNew: true },
+                { name: 'Model Versions', path: '/model/versions', icon: FileText, description: 'Version control', isNew: true },
+                { name: 'One-Click Deploy', path: '/model/deploy', icon: Target, description: 'API & Docker export', isNew: true },
                 { name: 'Model Evaluation', path: '/model/evaluation', icon: BarChart3, description: 'Evaluate models' },
-                { name: 'Hyperparameter Tuning', path: '/model/tuning', icon: Settings, description: 'Optimize models' },
             ]
         },
         {
@@ -83,11 +97,13 @@ export default function Navbar() {
                 { name: 'Analytics', path: '/analytics', icon: BarChart3, description: 'Data analytics' },
                 { name: 'Explainability', path: '/explainability', icon: Shield, description: 'Model explanations' },
                 { name: 'Monitoring', path: '/monitoring', icon: Monitor, description: 'System monitoring' },
+                { name: 'Live Dashboard', path: '/live-dashboard', icon: Zap, description: 'Live insights & model fit', isNew: true },
             ]
         },
         {
             category: 'Account',
             items: [
+                { name: 'Work History', path: '/history', icon: Settings, description: 'All past work' },
                 { name: 'Settings', path: '/settings', icon: Settings, description: 'User settings' },
             ]
         }
@@ -125,38 +141,54 @@ export default function Navbar() {
                     {/* Center — Desktop Navigation */}
                     <div className="hidden lg:flex items-center gap-6">
                         {isAuthenticated && navigationItems.map((section) => (
-                            <div key={section.category} className="relative group">
-                                <button className="flex items-center gap-1 px-3 py-2 text-sm font-medium text-slate-700 hover:text-blue-600 transition-colors">
+                            <div key={section.category} className="relative">
+                                <button 
+                                    onClick={(e) => {
+                                        e.stopPropagation();
+                                        setOpenCategory(openCategory === section.category ? null : section.category);
+                                    }}
+                                    className={`flex items-center gap-1 px-3 py-2 text-sm font-medium transition-colors ${
+                                        openCategory === section.category ? 'text-blue-600' : 'text-slate-700 hover:text-blue-600'
+                                    }`}
+                                >
                                     {section.category}
-                                    <ChevronDown size={14} className="transition-transform group-hover:rotate-180" />
+                                    <ChevronDown size={14} className={`transition-transform ${openCategory === section.category ? 'rotate-180' : ''}`} />
                                 </button>
                                 
                                 {/* Dropdown Menu */}
-                                <div className="absolute top-full left-0 mt-2 w-64 bg-white border border-blue-200 rounded-xl shadow-lg opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-200 z-50">
-                                    <div className="p-2">
-                                        {section.items.map((item) => {
-                                            const Icon = item.icon;
-                                            const active = isActivePath(item.path);
-                                            return (
-                                                <button
-                                                    key={item.path}
-                                                    onClick={() => navigateToPage(item.path)}
-                                                    className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-left transition-colors ${
-                                                        active 
-                                                            ? 'bg-blue-50 text-blue-600' 
-                                                            : 'text-slate-700 hover:bg-blue-50'
-                                                    }`}
-                                                >
-                                                    <Icon size={16} className={active ? 'text-blue-600' : 'text-slate-500'} />
-                                                    <div className="flex-1">
-                                                        <div className="text-sm font-medium">{item.name}</div>
-                                                        <div className="text-xs text-slate-500">{item.description}</div>
-                                                    </div>
-                                                </button>
-                                            );
-                                        })}
+                                {openCategory === section.category && (
+                                    <div className="absolute top-full left-0 mt-2 w-64 bg-white border border-blue-200 rounded-xl shadow-lg transition-all duration-200 z-50 animate-in fade-in slide-in-from-top-2">
+                                        <div className="p-2">
+                                            {section.items.map((item) => {
+                                                const Icon = item.icon;
+                                                const active = isActivePath(item.path);
+                                                return (
+                                                    <button
+                                                        key={item.path}
+                                                        onClick={() => {
+                                                            navigateToPage(item.path);
+                                                            setOpenCategory(null);
+                                                        }}
+                                                        className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-left transition-colors ${
+                                                            active 
+                                                                ? 'bg-blue-50 text-blue-600' 
+                                                                : 'text-slate-700 hover:bg-blue-50'
+                                                        }`}
+                                                    >
+                                                        <Icon size={16} className={active ? 'text-blue-600' : 'text-slate-500'} />
+                                                        <div className="flex-1">
+                                                            <div className="text-sm font-medium">{item.name}</div>
+                                                            <div className="text-xs text-slate-500">{item.description}</div>
+                                                        </div>
+                                                        {item.isNew && (
+                                                            <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-pink-100 text-pink-600 uppercase">New</span>
+                                                        )}
+                                                    </button>
+                                                );
+                                            })}
+                                        </div>
                                     </div>
-                                </div>
+                                )}
                             </div>
                         ))}
                     </div>
@@ -201,7 +233,7 @@ export default function Navbar() {
                                 {showProfile && (
                                     <div className="absolute right-0 top-12 w-48 bg-white border border-blue-200 rounded-xl shadow-lg py-1 z-50">
                                         <Link
-                                            to="/settings"
+                                            to="/profile"
                                             className="flex items-center gap-2 px-4 py-2.5 text-sm text-slate-700 hover:bg-blue-50 transition-colors"
                                             onClick={() => setShowProfile(false)}
                                         >

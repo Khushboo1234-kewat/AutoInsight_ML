@@ -12,31 +12,27 @@ export const API_ENDPOINTS = {
         UPLOAD: '/data/upload',
         PREVIEW: '/data/preview',
         PROCESS: '/data/process',
-        DATASETS: '/data/datasets',
+        LIST: '/live-dash/stats', // Re-purposing stats for list
     },
     MODEL: {
-        TRAIN: '/model/train',
-        EVALUATE: '/model/evaluate',
-        LIST: '/model/list',
-        HYPERPARAMETER: '/model/hyperparameter-tuning',
+        TRAIN: '/train/',
+        EVALUATE: '/visualize/feature-importance',
+        LIST: '/predict/models',
+        HYPERPARAMETER: '/history/', // History acts as the source for results
     },
     PREDICTION: {
-        SINGLE: '/prediction/single',
-        BATCH: '/prediction/batch',
-        HISTORY: '/prediction/history',
+        SINGLE: '/predict/',
+        BATCH: '/predict/',
+        HISTORY: '/history/',
     },
     MONITORING: {
-        DRIFT: '/monitoring/drift',
-        LATENCY: '/monitoring/latency',
-        ERRORS: '/monitoring/errors',
-        USAGE: '/monitoring/usage',
-        HEALTH: '/monitoring/health',
+        LIVE: '/live-dash/stats',
+        CLEAN_VIZ: '/live-dash/clean-data-viz',
+        MODEL_COMPARE: '/live-dash/model-comparison',
     },
-    EXPLAINABILITY: {
-        SHAP: '/explainability/shap',
-        LIME: '/explainability/lime',
-        FEATURE_IMPORTANCE: '/explainability/feature-importance',
-    },
+    CHAT: {
+        QUERY: '/chat/query',
+    }
 };
 
 export const MODEL_TYPES = {

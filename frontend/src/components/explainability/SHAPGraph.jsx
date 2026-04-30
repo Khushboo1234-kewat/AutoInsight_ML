@@ -1,3 +1,4 @@
+import React from 'react';
 import BarChart from '../charts/BarChart';
 import Card, { CardHeader, CardTitle } from '../common/Card';
 

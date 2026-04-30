@@ -1,3 +1,4 @@
+import React from 'react';
 import Card, { CardHeader, CardTitle } from '../common/Card';
 
 export default function FeatureImportance({ features, maxDisplay = 10 }) {

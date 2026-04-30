@@ -14,16 +14,25 @@ import DatasetPreview from '../pages/Data/DatasetPreview';
 import DetailedEDA from '../pages/Data/DetailedEDA';
 import ExplainabilityDashboard from '../pages/Explainability/ExplainabilityDashboard';
 import Home from '../pages/Landing/Home';
-import HyperparameterTuning from '../pages/Model/HyperparameterTuning';
+import ModelOptimize from '../pages/Model/ModelOptimize';
+import DataQuality from '../pages/Data/DataQuality';
+import FeatureEngineering from '../pages/Data/FeatureEngineering';
+import NLPAnalysis from '../pages/Data/NLPAnalysis';
+import ModelVersions from '../pages/Model/ModelVersions';
+import Deploy from '../pages/Model/Deploy';
 import ModelEvaluation from '../pages/Model/ModelEvaluation';
 import ModelTraining from '../pages/Model/ModelTraining';
 import MonitoringDashboard from '../pages/Monitoring/MonitoringDashboard';
+import LiveDashboard from '../pages/Monitoring/LiveDashboard';
 import NotFound from '../pages/NotFound';
 import PredictBatch from '../pages/Prediction/PredictBatch';
 import PredictSingle from '../pages/Prediction/PredictSingle';
 import PredictionResults from '../pages/Prediction/PredictionResults';
-import Settings from '../pages/Settings/Settings';
 import AnalyticsDashboard from '../pages/Visualization/AnalyticsDashboard';
+import Settings from '../pages/Settings/Settings';
+import WorkHistory from '../pages/History/WorkHistory';
+import Profile from '../pages/Auth/Profile';
+import AlgorithmAdvisor from '../pages/Model/AlgorithmAdvisor';
 
 // Layout component that includes Navbar
 function LayoutWithNavbar({ children }) {
@@ -99,9 +108,34 @@ export default function AppRoutes() {
                         <ModelTraining />
                     </LayoutWithNavbar>
                 } />
-                <Route path="/model/tuning" element={
+                <Route path="/model/optimize" element={
                     <LayoutWithNavbar>
-                        <HyperparameterTuning />
+                        <ModelOptimize />
+                    </LayoutWithNavbar>
+                } />
+                <Route path="/model/versions" element={
+                    <LayoutWithNavbar>
+                        <ModelVersions />
+                    </LayoutWithNavbar>
+                } />
+                <Route path="/model/deploy" element={
+                    <LayoutWithNavbar>
+                        <Deploy />
+                    </LayoutWithNavbar>
+                } />
+                <Route path="/data/quality" element={
+                    <LayoutWithNavbar>
+                        <DataQuality />
+                    </LayoutWithNavbar>
+                } />
+                <Route path="/data/features" element={
+                    <LayoutWithNavbar>
+                        <FeatureEngineering />
+                    </LayoutWithNavbar>
+                } />
+                <Route path="/data/nlp" element={
+                    <LayoutWithNavbar>
+                        <NLPAnalysis />
                     </LayoutWithNavbar>
                 } />
                 <Route path="/model/evaluation" element={
@@ -134,14 +168,34 @@ export default function AppRoutes() {
                         <MonitoringDashboard />
                     </LayoutWithNavbar>
                 } />
+                <Route path="/live-dashboard" element={
+                    <LayoutWithNavbar>
+                        <LiveDashboard />
+                    </LayoutWithNavbar>
+                } />
                 <Route path="/analytics" element={
                     <LayoutWithNavbar>
                         <AnalyticsDashboard />
                     </LayoutWithNavbar>
                 } />
+                <Route path="/model/advisor" element={
+                    <LayoutWithNavbar>
+                        <AlgorithmAdvisor />
+                    </LayoutWithNavbar>
+                } />
                 <Route path="/settings" element={
                     <LayoutWithNavbar>
                         <Settings />
+                    </LayoutWithNavbar>
+                } />
+                <Route path="/history" element={
+                    <LayoutWithNavbar>
+                        <WorkHistory />
+                    </LayoutWithNavbar>
+                } />
+                <Route path="/profile" element={
+                    <LayoutWithNavbar>
+                        <Profile />
                     </LayoutWithNavbar>
                 } />
             </Route>

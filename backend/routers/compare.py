@@ -27,7 +27,7 @@ def compare_models(request: CompareRequest):
     try:
         from preprocessing.cleaning import clean_data
         from preprocessing.encoding import encode_features
-        from backend.routers.train import MODEL_MAP, CLUSTERING_MAP
+        from .train import MODEL_MAP, CLUSTERING_MAP
 
         if file_path.endswith('.csv'):
             df = pd.read_csv(file_path)

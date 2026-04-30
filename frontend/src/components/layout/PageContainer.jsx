@@ -1,7 +1,6 @@
 import { useSelector } from 'react-redux';
 import { cn } from '../../utils/helpers';
 import Footer from './Footer';
-import Navbar from './Navbar';
 import Sidebar from './Sidebar';
 
 export default function PageContainer({ children, title, subtitle }) {
@@ -9,11 +8,10 @@ export default function PageContainer({ children, title, subtitle }) {
 
     return (
         <div className="min-h-screen bg-slate-950 text-slate-100">
-            <Navbar />
             <Sidebar />
             <main
                 className={cn(
-                    'pt-16 min-h-screen transition-all duration-300',
+                    'min-h-screen transition-all duration-300',
                     sidebarOpen ? 'ml-64' : 'ml-0'
                 )}
             >
@@ -31,3 +29,4 @@ export default function PageContainer({ children, title, subtitle }) {
         </div>
     );
 }
+

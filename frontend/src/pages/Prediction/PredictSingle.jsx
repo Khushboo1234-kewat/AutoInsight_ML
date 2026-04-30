@@ -23,15 +23,53 @@ import InputField from '../../components/forms/InputField';
 import SelectField from '../../components/forms/SelectField';
 import PageContainer from '../../components/layout/PageContainer';
 import { predictSingle } from '../../store/predictionSlice';
+import { fetchModels, setCurrentModel } from '../../store/modelSlice';
+import api from '../../config/axiosConfig';
 
 export default function PredictSingle() {
     const dispatch = useDispatch();
     const navigate = useNavigate();
     const { results, loading } = useSelector((state) => state.prediction);
-    const { currentModel } = useSelector((state) => state.model);
+    const { currentModel, models } = useSelector((state) => state.model);
     
     const [features, setFeatures] = useState({});
     const [autoMode, setAutoMode] = useState(false);
+    const [selectedModelId, setSelectedModelId] = useState('');
+    const [modelFeatures, setModelFeatures] = useState([]);
+    const [fetchingModels, setFetchingModels] = useState(true);
+
+    // Fetch models from backend on mount
+    useEffect(() => {
+        dispatch(fetchModels()).finally(() => setFetchingModels(false));
+    }, []);
+
+    // When models load, auto-select the most recent one
+    useEffect(() => {
+        if (models.length > 0 && !selectedModelId) {
+            const latest = models[0];
+            setSelectedModelId(latest.id);
+            dispatch(setCurrentModel(latest));
+        }
+    }, [models]);
+
+    // When selected model changes, fetch its detail to get feature columns
+    useEffect(() => {
+        if (!selectedModelId) return;
+        api.get(`/models/${selectedModelId}`).then(res => {
+            const m = res.data?.data || res.data;
+            dispatch(setCurrentModel(m));
+            // Build feature inputs from model info
+            if (m.hyperparameters?.feature_columns) {
+                setModelFeatures(m.hyperparameters.feature_columns);
+                const init = {};
+                m.hyperparameters.feature_columns.forEach(f => { init[f] = ''; });
+                setFeatures(init);
+            } else {
+                setModelFeatures([]);
+                setFeatures({});
+            }
+        }).catch(() => {});
+    }, [selectedModelId]);
 
     // Initialize features based on model columns
     useEffect(() => {
@@ -47,31 +85,40 @@ export default function PredictSingle() {
     }, [currentModel]);
 
     const handlePredict = () => {
-        dispatch(predictSingle({ features, model_id: currentModel?.id || 'latest' }));
+        if (!selectedModelId) return;
+        dispatch(predictSingle({ features, model_id: selectedModelId }));
     };
 
     const handleInputChange = (name, value) => {
         const newFeatures = { ...features, [name]: value };
         setFeatures(newFeatures);
-        
-        // "What-if" auto-simulate if enabled
         if (autoMode && Object.values(newFeatures).every(v => v !== '')) {
-            dispatch(predictSingle({ features: newFeatures, model_id: currentModel?.id || 'latest' }));
+            dispatch(predictSingle({ features: newFeatures, model_id: selectedModelId }));
         }
     };
 
-    if (!currentModel) {
+    if (fetchingModels) {
         return (
             <PageContainer title="Single Prediction" subtitle="Simulate individual data points">
-                <Card className="max-w-2xl mx-auto mt-10 text-center p-12 bg-slate-900 border-slate-800">
-                    <Brain className="w-16 h-16 text-slate-700 mx-auto mb-4" />
-                    <h2 className="text-2xl font-bold text-white mb-4">Intelligence Engine Offline</h2>
-                    <p className="text-slate-400 mb-8">
-                        Individual predictions require an active, trained model. 
-                        Please complete the training cycle to unlock simulation capabilities.
+                <div className="flex items-center justify-center py-20">
+                    <div className="w-8 h-8 border-4 border-blue-400 border-t-transparent rounded-full animate-spin mr-3" />
+                    <p className="text-slate-500">Loading models...</p>
+                </div>
+            </PageContainer>
+        );
+    }
+
+    if (models.length === 0) {
+        return (
+            <PageContainer title="Single Prediction" subtitle="Simulate individual data points">
+                <Card className="max-w-2xl mx-auto mt-10 text-center p-12">
+                    <Brain className="w-16 h-16 text-blue-300 mx-auto mb-4" />
+                    <h2 className="text-2xl font-bold text-slate-800 mb-4">No Trained Models Yet</h2>
+                    <p className="text-slate-500 mb-8">
+                        Train a model first, then come back here to make predictions.
                     </p>
-                    <Button onClick={() => navigate('/model/training')} icon={Zap} className="bg-indigo-600">
-                        Launch Training Cycle
+                    <Button onClick={() => navigate('/model/training')} icon={Zap}>
+                        Train a Model
                     </Button>
                 </Card>
             </PageContainer>
@@ -91,7 +138,32 @@ export default function PredictSingle() {
     ];
 
     return (
-        <PageContainer title="Single Prediction" subtitle={`Production Simulation with ${currentModel.algorithm?.toUpperCase()} model`}>
+        <PageContainer title="Single Prediction" subtitle="Make predictions using your trained models">
+            {/* Model Selector */}
+            <div className="mb-6 bg-white rounded-xl border border-blue-200 p-4 flex items-center gap-4">
+                <Brain className="text-blue-500 flex-shrink-0" size={20} />
+                <div className="flex-1">
+                    <label className="text-sm font-medium text-slate-700 block mb-1">Select Model</label>
+                    <select
+                        value={selectedModelId}
+                        onChange={e => setSelectedModelId(e.target.value)}
+                        className="w-full px-3 py-2 border border-blue-200 rounded-lg text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-400 bg-white"
+                    >
+                        {models.map(m => (
+                            <option key={m.id} value={m.id}>
+                                {m.model_type?.replace(/_/g, ' ')} — {m.task_type}
+                                {m.metrics?.accuracy ? ` (${(m.metrics.accuracy * 100).toFixed(1)}% acc)` : ''}
+                            </option>
+                        ))}
+                    </select>
+                </div>
+                {currentModel && (
+                    <div className="text-right flex-shrink-0">
+                        <span className="text-xs px-2 py-1 bg-green-100 text-green-700 rounded-full font-medium">Active</span>
+                    </div>
+                )}
+            </div>
+
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
                 
                 {/* Simulation Control Panel */}
